@@ -19,8 +19,24 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Offline catalog regression tests
+        run: python3 -m unittest discover -s tools -p 'test_*.py'
+      - name: Java unit tests
+        run: gradle --no-daemon :app:testDebugUnitTest
       - name: Build APK
         run: gradle --no-daemon :app:assembleDebug
+      - name: Report APK size
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("app/build/outputs/apk/debug/app-debug.apk")
+          size = p.stat().st_size
+          print(f"APK: {size:,} bytes ({size/1e6:.2f} MB)")
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              out.write(f"APK size: {size/1e6:.2f} MB\n")
+              out.write("Target: 50–100 MB\n")
+              out.write("Within target\n" if 50_000_000 <= size <= 100_000_000 else "Outside target; review before release\n")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: BookShelf-APK
