@@ -100,4 +100,63 @@ public class Favorites {
             prefs.edit().putString("collections",gson.toJson(shelves)).putString("favorites",gson.toJson(list)).apply();
         }
     }
+
+    public static final class Backup {
+        public int schema;
+        public List<Book> books;
+        public List<String> collections;
+    }
+    public String exportJson(){
+        synchronized(LOCK){
+            Backup backup=new Backup();backup.schema=1;backup.books=all();backup.collections=collections();return gson.toJson(backup);
+        }
+    }
+    public static Backup parseBackup(String json){
+        Backup b=new Gson().fromJson(json,Backup.class);
+        if(b==null||b.schema!=1||b.books==null||b.collections==null||b.books.size()>10000||b.collections.size()>50)
+            throw new IllegalArgumentException("Неподдерживаемый формат резервной копии");
+        Set<String> keys=new HashSet<>();Set<String> names=new HashSet<>();
+        for(String name:b.collections){
+            if(name==null||name.trim().isEmpty()||name.length()>40||!name.equals(name.trim())||!names.add(name.toLowerCase(Locale.ROOT)))
+                throw new IllegalArgumentException("Некорректная коллекция");
+        }
+        for(Book item:b.books){
+            if(item==null||item.key==null||!item.key.matches("(/works/)?OL[0-9]+W|gutenberg:[0-9]+")||!keys.add(item.key)
+                    ||item.personalRating<0||item.personalRating>5||item.pagesRead<0||item.pagesRead>1000000
+                    ||item.note().length()>4000||item.savedAt<0||item.completedAt<0
+                    ||(item.readingStatus!=null&&!Arrays.asList("planned","reading","finished").contains(item.readingStatus)))
+                throw new IllegalArgumentException("Некорректная запись книги");
+            if(item.title!=null&&item.title.length()>4000||item.description!=null&&item.description.length()>500000)
+                throw new IllegalArgumentException("Слишком длинные данные книги");
+            if(item.authors!=null&&(item.authors.size()>500||item.authors.contains(null))||item.language!=null&&(item.language.size()>500||item.language.contains(null)))
+                throw new IllegalArgumentException("Некорректные данные книги");
+            if(item.collections!=null&&(item.collections.size()>50||!b.collections.containsAll(item.collections)))
+                throw new IllegalArgumentException("Некорректная принадлежность к коллекциям");
+        }
+        return b;
+    }
+    /** Merge imported records atomically; current personal data wins on conflicts. */
+    public int mergeBackup(Backup backup){
+        synchronized(LOCK){
+            List<Book> current=all();List<String> shelves=collections();
+            Map<String,String> canonical=new HashMap<>();
+            for(String shelf:shelves)canonical.put(shelf.toLowerCase(Locale.ROOT),shelf);
+            for(String name:backup.collections){
+                String key=name.toLowerCase(Locale.ROOT);
+                if(!canonical.containsKey(key)){if(shelves.size()>=50)throw new IllegalArgumentException("Общий лимит — 50 коллекций");shelves.add(name);canonical.put(key,name);}
+            }
+            Set<String> keys=new HashSet<>();for(Book item:current)keys.add(item.key);
+            int added=0;
+            for(Book item:backup.books){
+                if(!keys.add(item.key))continue;
+                if(current.size()>=10000)throw new IllegalArgumentException("Общий лимит импорта — 10000 книг");
+                List<String> mapped=new ArrayList<>();
+                for(String name:item.collectionNames()){String actual=canonical.get(name.toLowerCase(Locale.ROOT));if(actual!=null&&!mapped.contains(actual))mapped.add(actual);}
+                item.collections=mapped;current.add(item);added++;
+            }
+            boolean ok=prefs.edit().putString("collections",gson.toJson(shelves)).putString("favorites",gson.toJson(current)).commit();
+            if(!ok)throw new IllegalStateException("Не удалось записать резервную копию");
+            return added;
+        }
+    }
 }
