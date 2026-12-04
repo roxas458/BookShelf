@@ -25,7 +25,7 @@ public abstract class Screen extends Activity {
     void nav(boolean library){
         LinearLayout bar=new LinearLayout(this);bar.setPadding(0,dp(12),0,0);
         Button search=button("⌕  Поиск",!library,()->{if(!(this instanceof SearchActivity))startActivity(new Intent(this,SearchActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));});
-        Button saved=button("♡  Избранное",library,()->{if(!(this instanceof FavoritesActivity))favorites();});
+        Button saved=button("♡  Библиотека",library,()->{if(!(this instanceof FavoritesActivity))favorites();});
         LinearLayout.LayoutParams first=new LinearLayout.LayoutParams(0,dp(52),1);first.rightMargin=dp(8);
         bar.addView(search,first);bar.addView(saved,new LinearLayout.LayoutParams(0,dp(52),1));add(root,bar,0);
     }
