@@ -22,7 +22,7 @@ public interface LibraryApi {
     final class Holder {
         private static final LibraryApi INSTANCE=new Retrofit.Builder().baseUrl("https://openlibrary.org/")
             .client(new OkHttpClient.Builder().callTimeout(30,TimeUnit.SECONDS)
-                .addInterceptor(chain->chain.proceed(chain.request().newBuilder().header("User-Agent","BookShelfStudent/1.2 (educational Android project)").build())).build())
+                .addInterceptor(chain->chain.proceed(chain.request().newBuilder().header("User-Agent","BookShelfStudent/2.0 (educational Android project)").build())).build())
             .addConverterFactory(GsonConverterFactory.create()).build().create(LibraryApi.class);
     }
 }
