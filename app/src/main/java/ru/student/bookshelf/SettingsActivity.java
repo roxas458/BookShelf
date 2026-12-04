@@ -59,10 +59,11 @@ public class SettingsActivity extends Screen {
         operation=text("",14,GREEN,false);add(data,operation,0);add(body,data,14);
 
         LinearLayout about=panel(SOFT);add(about,text("BookShelf",24,INK,true),6);
-        String version="1.4.0";try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}
+        String version="2.0.0";try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}
         add(about,text("Версия "+version+" · Android 8.0+",14,GREEN,true),10);
         add(about,text("Учебный проект: вариант №13 «Книги». Поиск и организация личной библиотеки.",15,INK,false),10);
         add(about,text("Java · Retrofit · Gson · Glide · SQLite · SharedPreferences",13,MUTED,false),12);
+        add(about,text("Встроенный каталог содержит библиографические сведения, а не полные тексты книг.",13,MUTED,false),12);
         add(about,button("Open Library — источник данных",false,()->website("https://openlibrary.org/")),6);
         add(about,button("Project Gutenberg — офлайн-каталог",false,()->website("https://www.gutenberg.org/")),6);
         add(about,text("Личные заметки и настройки хранятся на устройстве. Онлайн-запросы отправляются в Open Library.",13,MUTED,false),0);
