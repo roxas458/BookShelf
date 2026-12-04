@@ -4,4 +4,15 @@
 <item name="android:windowLightStatusBar">true</item><item name="android:statusBarColor">#F7F5EF</item>
 <item name="android:navigationBarColor">#F7F5EF</item><item name="android:windowLightNavigationBar">true</item>
 <item name="android:windowBackground">#F7F5EF</item>
-</style></resources>
+</style><style name="AppThemeDark" parent="android:style/Theme.Material.NoActionBar">
+<item name="android:fontFamily">sans</item>
+<item name="android:colorAccent">#9DD7BC</item>
+<item name="android:windowLightStatusBar">false</item>
+<item name="android:statusBarColor">#121B18</item>
+<item name="android:navigationBarColor">#121B18</item>
+<item name="android:windowLightNavigationBar">false</item>
+<item name="android:windowBackground">#121B18</item>
+<item name="android:colorBackground">#121B18</item>
+<item name="android:windowActionModeOverlay">true</item>
+</style>
+</resources>
