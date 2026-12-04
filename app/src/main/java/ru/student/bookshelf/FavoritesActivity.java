@@ -14,8 +14,8 @@ public class FavoritesActivity extends Screen {
     private boolean updating;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);library=new Favorites(this);header("Моя библиотека",true);
-        LinearLayout banner=panel(GREEN);add(banner,text("Личная библиотека",24,WHITE,true),6);
-        status=text("",14,0xffe2eee6,false);add(banner,status,8);
+        LinearLayout banner=panel(HERO);add(banner,text("Личная библиотека",24,ON_HERO,true),6);
+        status=text("",14,HERO_MUTED,false);add(banner,status,8);
         add(banner,button("Статистика чтения",false,this::statistics),0);add(root,banner,12);
         LinearLayout filters=panel(WHITE);
         LinearLayout bar=new LinearLayout(this);
