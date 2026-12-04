@@ -11,9 +11,9 @@ import retrofit2.*;
 public class DetailsActivity extends Screen {
     private Call<JsonObject> request;private Book book;private Favorites favorites;private Button favorite;private TextView description, librarySummary;private Button editLibrary;
     @Override public void onCreate(Bundle state){super.onCreate(state);header("О книге",true);
-        try{book=new Gson().fromJson(getIntent().getStringExtra("book"),Book.class);}catch(RuntimeException ignored){}if(book==null){finish();return;}favorites=new Favorites(this);Book saved=favorites.find(book);if(saved!=null&&saved.description!=null)book.description=saved.description;
+        try{book=new Gson().fromJson(getIntent().getStringExtra("book"),Book.class);}catch(RuntimeException ignored){}if(book==null||book.key==null){finish();return;}favorites=new Favorites(this);Book saved=favorites.find(book);if(saved!=null&&saved.description!=null)book.description=saved.description;
         ScrollView scroll=new ScrollView(this);LinearLayout content=column();scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout showcase=panel(SOFT);ImageView cover=new ImageView(this);cover.setScaleType(ImageView.ScaleType.FIT_CENTER);cover.setBackground(shape(SOFT,16));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(160),dp(230));cp.gravity=Gravity.CENTER_HORIZONTAL;cp.bottomMargin=dp(20);showcase.addView(cover,cp);add(showcase,text(book.key!=null&&book.key.startsWith("gutenberg:")?"PROJECT GUTENBERG • ОФЛАЙН":"OPEN LIBRARY • КАТАЛОГ",12,GREEN,true),0);add(content,showcase,18);Glide.with(this).load(book.coverUrl("L")).placeholder(R.drawable.ic_books).error(R.drawable.ic_books).into(cover);
+        LinearLayout showcase=panel(SOFT);ImageView cover=new ImageView(this);cover.setScaleType(ImageView.ScaleType.FIT_CENTER);cover.setBackground(shape(SOFT,16));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(160),dp(230));cp.gravity=Gravity.CENTER_HORIZONTAL;cp.bottomMargin=dp(20);showcase.addView(cover,cp);add(showcase,text(book.key!=null&&book.key.startsWith("gutenberg:")?"PROJECT GUTENBERG • ОФЛАЙН":"OPEN LIBRARY • КАТАЛОГ",12,GREEN,true),0);add(content,showcase,18);Glide.with(this).load(book.coverUrl("L")).override(dp(160),dp(230)).fitCenter().placeholder(R.drawable.ic_books).error(R.drawable.ic_books).into(cover);
         add(content,text(book.name(),26,INK,true),8);add(content,text(book.author(),17,MUTED,false),16);LinearLayout facts=panel(WHITE);add(facts,text("Сведения",18,INK,true),10);add(facts,text("Первая публикация: "+book.yearText(),15,GREEN,false),6);if(book.pages!=null)add(facts,text("Страниц (примерно): "+book.pages,15,MUTED,false),6);if(book.language!=null&&!book.language.isEmpty())add(facts,text("Язык: "+String.join(", ",book.language),14,MUTED,false),0);add(content,facts,16);
         LinearLayout library=panel(WHITE);add(library,text("Моя библиотека",21,INK,true),10);
         favorite=button("",true,this::toggleFavorite);add(library,favorite,8);
@@ -21,6 +21,7 @@ public class DetailsActivity extends Screen {
         editLibrary=button("Статус, оценка и заметки",false,this::editPersonal);add(library,editLibrary,0);add(content,library,16);refreshLibrary();
         LinearLayout details=panel(WHITE);add(details,text("Описание",21,INK,true),8);description=text(book.description==null?"Загрузка описания…":book.description,16,MUTED,false);description.setLineSpacing(dp(4),1f);add(details,description,0);add(content,details,16);nav(false);
         if(book.description==null)loadDescription();}
+    @Override protected void onResume(){super.onResume();if(favorites!=null&&book!=null&&editLibrary!=null)refreshLibrary();}
     private void refreshLibrary(){
         Book saved=favorites.find(book);boolean exists=saved!=null;
         favorite.setText(exists?"Убрать из библиотеки":"Добавить в избранное");
