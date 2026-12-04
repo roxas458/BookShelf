@@ -6,8 +6,8 @@ android {
         applicationId 'ru.student.bookshelf'
         minSdk 26
         targetSdk 34
-        versionCode 3
-        versionName '1.2.0'
+        versionCode 4
+        versionName '1.3.0'
     }
     androidResources { noCompress += ['db'] }
     sourceSets { main { assets.srcDir project.layout.buildDirectory.dir('generated/catalog/assets').get().asFile } }
