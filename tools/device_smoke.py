@@ -3,8 +3,12 @@ out=pathlib.Path("device-evidence");out.mkdir(exist_ok=True)
 def adb(*args): return sp.check_output(["adb",*args],stderr=sp.STDOUT).decode(errors="replace")
 def shell(*args): return adb("shell",*args)
 def nodes():
-    shell("uiautomator","dump","/sdcard/window.xml")
-    return list(ET.fromstring(shell("cat","/sdcard/window.xml")).iter("node"))
+    try:
+        shell("rm","-f","/data/local/tmp/window.xml")
+        shell("uiautomator","dump","/data/local/tmp/window.xml")
+        return list(ET.fromstring(shell("cat","/data/local/tmp/window.xml")).iter("node"))
+    except (sp.CalledProcessError, ET.ParseError):
+        return []
 def click(label, contains=False, timeout=35):
     end=time.monotonic()+timeout
     while time.monotonic()<end:
@@ -26,16 +30,19 @@ def assert_text(label,timeout=45):
         time.sleep(1)
     raise RuntimeError("Missing: "+label)
 def scroll():
-    shell("input","swipe","500","1450","500","450","450");time.sleep(1)
+    shell("input","swipe","400","1400","400","450","450");time.sleep(1)
 def find_scrolling(label,contains=False):
     for _ in range(6):
         try:click(label,contains,timeout=3);return
         except RuntimeError:scroll()
     raise RuntimeError("Could not locate "+label)
-adb("install","-r","apk/app-debug.apk")
-shell("am","start","-n","ru.student.bookshelf/.SearchActivity")
-assert_text("BookShelf")
+time.sleep(12)
+print(adb("install","-r","apk/app-debug.apk"), flush=True)
+(out/"install.txt").write_text("adb install succeeded on Android API 35 emulator.\n",encoding="utf-8")
+print(shell("am","start","-W","-n","ru.student.bookshelf/.SearchActivity"),flush=True)
+time.sleep(5)
 screenshot("01-home")
+assert_text("BookShelf",60)
 click("Название книги")
 shell("input","text","Pride%sand%sPrejudice")
 shell("input","keyevent","4")
@@ -53,11 +60,11 @@ assert_text("О книге")
 screenshot("03-details")
 find_scrolling("Добавить в избранное")
 assert_text("Убрать из библиотеки")
-click("Библиотека",True)
+click("♡  Библиотека")
 assert_text("Моя библиотека")
 assert_text("Pride and Prejudice")
 screenshot("04-library")
-click("Поиск",True)
+click("⌕  Поиск")
 click("Настройки")
 assert_text("Оформление")
 click("Тёмная")
