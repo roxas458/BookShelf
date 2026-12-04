@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:label="BookShelf" android:icon="@drawable/ic_books" android:theme="@style/AppTheme" android:allowBackup="false" android:supportsRtl="true">
+        <activity android:name=".FavoritesActivity" android:screenOrientation="portrait" android:exported="false" />
+        <activity android:name=".DetailsActivity" android:screenOrientation="portrait" android:exported="false" />
+        <activity android:name=".ResultsActivity" android:screenOrientation="portrait" android:exported="false" />
+        <activity android:name=".SearchActivity" android:screenOrientation="portrait" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity>
+    </application>
+</manifest>
