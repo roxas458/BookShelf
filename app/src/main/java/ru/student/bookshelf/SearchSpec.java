@@ -16,6 +16,10 @@ public final class SearchSpec {
     public String validate(){
         if(query==null||query.trim().isEmpty())return "Введите поисковый запрос";
         if(query.length()>200)return "Запрос слишком длинный";
+        if(subject==null||subject.length()>200)return "Тема слишком длинная";
+        if(language==null||!language.matches("([a-z]{3})?"))return "Некорректный язык";
+        if(sort==null||!Arrays.asList("","new","old","editions").contains(sort))return "Некорректная сортировка";
+        if(from==null||to==null)return "Некорректный год";
         if(!from.isEmpty()&&!from.matches("[0-9]{1,4}")||!to.isEmpty()&&!to.matches("[0-9]{1,4}"))return "Укажите год числом от 1 до 9999";
         if(!from.isEmpty()&&Integer.parseInt(from)==0||!to.isEmpty()&&Integer.parseInt(to)==0)return "Год должен быть больше нуля";
         if(!from.isEmpty()&&!to.isEmpty()&&Integer.parseInt(from)>Integer.parseInt(to))return "Начальный год больше конечного";
@@ -46,10 +50,14 @@ public final class SearchSpec {
     }
     public String json(){return GSON.toJson(this);}
     public static SearchSpec parse(String raw){
-        try{SearchSpec s=GSON.fromJson(raw,SearchSpec.class);return s==null?new SearchSpec():s;}catch(RuntimeException e){return new SearchSpec();}
+        try{SearchSpec s=GSON.fromJson(raw,SearchSpec.class);if(s==null)return new SearchSpec();s.normalize();return s;}catch(RuntimeException e){return new SearchSpec();}
+    }
+    private void normalize(){
+        if(query==null)query="";if(language==null)language="";if(subject==null)subject="";
+        if(from==null)from="";if(to==null)to="";if(sort==null)sort="";
     }
     public static List<SearchSpec> history(Context context){
-        try{List<SearchSpec> list=GSON.fromJson(context.getSharedPreferences("search_history",0).getString("items","[]"),new TypeToken<ArrayList<SearchSpec>>(){}.getType());return list==null?new ArrayList<>():list;}catch(RuntimeException e){return new ArrayList<>();}
+        try{List<SearchSpec> list=GSON.fromJson(context.getSharedPreferences("search_history",0).getString("items","[]"),new TypeToken<ArrayList<SearchSpec>>(){}.getType());if(list==null)return new ArrayList<>();list.removeIf(Objects::isNull);for(SearchSpec s:list)s.normalize();list.removeIf(s->s.validate()!=null);return list;}catch(RuntimeException e){return new ArrayList<>();}
     }
     public void remember(Context context){
         List<SearchSpec> list=history(context);String value=json();list.removeIf(s->s==null||s.json().equals(value));list.add(0,this);
