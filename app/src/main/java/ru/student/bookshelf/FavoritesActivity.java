@@ -25,7 +25,9 @@ public class FavoritesActivity extends Screen {
         sorting=new Spinner(this);sorting.setId(2003);sorting.setAdapter(items(new String[]{"Недавно добавленные","По названию","По оценке","По прогрессу"}));
         add(filters,sorting,4);
         search=new EditText(this);search.setId(2004);search.setSingleLine(true);search.setHint("Поиск в моей библиотеке");search.setTextSize(14);add(filters,search,6);
-        add(filters,button("Управление коллекциями",false,this::manageCollections),0);add(root,filters,8);
+        Button filterToggle=button("Фильтры библиотеки",false,()->{boolean open=filters.getVisibility()!=View.VISIBLE;filters.setVisibility(open?View.VISIBLE:View.GONE);});
+        add(root,filterToggle,8);add(root,filters,8);filters.setVisibility(View.GONE);
+        add(root,button("Коллекции",false,this::manageCollections),8);
         results=text("",13,MUTED,false);add(root,results,6);
         RecyclerView list=new RecyclerView(this);list.setLayoutManager(new LinearLayoutManager(this));adapter=new BookAdapter(this);list.setAdapter(adapter);
         root.addView(list,new LinearLayout.LayoutParams(-1,0,1));nav(true);
