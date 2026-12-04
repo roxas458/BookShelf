@@ -28,5 +28,5 @@ public class Book {
     public String name(){return title==null||title.trim().isEmpty()?"Без названия":title;}
     public String author(){return authors==null||authors.isEmpty()?"Автор неизвестен":String.join(", ",authors);}
     public String yearText(){return year==null?"Год не указан":String.valueOf(year);}
-    public String coverUrl(String size){return cover==null?null:"https://covers.openlibrary.org/b/id/"+cover+"-"+size+".jpg?default=false";}
+    public String coverUrl(String size){return cover==null||cover<=0?null:"https://covers.openlibrary.org/b/id/"+cover+"-"+size+".jpg?default=false";}
 }
