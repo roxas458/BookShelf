@@ -29,8 +29,9 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_6
+          emulator-boot-timeout: 600
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           script: python3 tools/device_smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
