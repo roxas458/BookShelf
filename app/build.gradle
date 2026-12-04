@@ -6,11 +6,17 @@ android {
         applicationId 'ru.student.bookshelf'
         minSdk 26
         targetSdk 34
-        versionCode 6
-        versionName '1.5.0'
+        versionCode 7
+        versionName '2.0.0'
     }
     androidResources { noCompress += ['db'] }
     sourceSets { main { assets.srcDir project.layout.buildDirectory.dir('generated/catalog/assets').get().asFile } }
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Release signing is supplied by the owner, not committed to the repository.
+        }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {
@@ -29,3 +35,8 @@ tasks.register('prepareOfflineCatalog', Exec) {
     commandLine python, rootProject.file('tools/build_catalog.py').absolutePath, catalogFile.get().asFile.absolutePath
 }
 tasks.named('preBuild').configure { dependsOn 'prepareOfflineCatalog' }
+tasks.configureEach { task ->
+    if (task.name.startsWith('merge') && task.name.endsWith('Assets')) {
+        task.dependsOn 'prepareOfflineCatalog'
+    }
+}
