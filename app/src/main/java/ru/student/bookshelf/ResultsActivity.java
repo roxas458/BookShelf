@@ -14,6 +14,7 @@ public class ResultsActivity extends Screen {
     private final Set<String> keys=new HashSet<>();
     private Call<LibraryApi.SearchResponse> request;
     private SearchSpec spec;private BookAdapter adapter;private TextView status;private ProgressBar progress;private Button retry,more;
+    private static final int MAX_RESULTS=600;
     private int nextPage=1;private boolean busy,hasMore=true;private long total=-1;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);spec=SearchSpec.parse(getIntent().getStringExtra("spec"));
@@ -41,12 +42,12 @@ public class ResultsActivity extends Screen {
         request.enqueue(new Callback<LibraryApi.SearchResponse>(){
             public void onResponse(Call<LibraryApi.SearchResponse> call,Response<LibraryApi.SearchResponse> response){
                 if(call.isCanceled()||!alive())return;
-                if(!response.isSuccessful()||response.body()==null){error("Ошибка сервиса ("+response.code()+"). Повторите попытку.");return;}
+                if(!response.isSuccessful()||response.body()==null){error(response.code()==429?"Слишком много запросов. Повторите позже.":"Ошибка сервиса ("+response.code()+"). Повторите попытку.");return;}
                 LibraryApi.SearchResponse data=response.body();List<Book> docs=data.docs==null?Collections.emptyList():data.docs;
                 total=data.total;
-                for(Book book:docs)if(book!=null&&book.key!=null&&keys.add(book.key))books.add(book);
+                for(Book book:docs)if(books.size()<MAX_RESULTS&&book!=null&&book.key!=null&&keys.add(book.key))books.add(book);
                 nextPage=page+1;
-                hasMore=docs.size()==SearchSpec.PAGE_SIZE&&(total<0||(long)page*SearchSpec.PAGE_SIZE<total);
+                hasMore=books.size()<MAX_RESULTS&&page<MAX_RESULTS/SearchSpec.PAGE_SIZE&&docs.size()==SearchSpec.PAGE_SIZE&&(total<0||(long)page*SearchSpec.PAGE_SIZE<total);
                 complete();
             }
             public void onFailure(Call<LibraryApi.SearchResponse> call,Throwable t){if(!call.isCanceled()&&alive())error("Не удалось загрузить книги. Проверьте интернет.");}
@@ -66,6 +67,7 @@ public class ResultsActivity extends Screen {
         if(books.isEmpty()&&!hasMore)status.setText("Ничего не найдено. Измените запрос или фильтры.");
         else if(spec.offline)status.setText("Офлайн: показано "+books.size()+" записей (до 60)");
         else status.setText(total>=0?"Показано "+books.size()+" из "+total:"Показано книг: "+books.size());
+        if(!spec.offline&&!hasMore&&nextPage>MAX_RESULTS/SearchSpec.PAGE_SIZE&&(total<0||total>books.size()))status.append(" · Уточните запрос для следующих результатов");
         more.setVisibility(hasMore?View.VISIBLE:View.GONE);
     }
     private void error(String message){
