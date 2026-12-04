@@ -12,11 +12,11 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.Holder>{
     public void setBooks(List<Book> list){books=list==null?new ArrayList<>():new ArrayList<>(list);notifyDataSetChanged();}
     @Override public int getItemCount(){return books.size();}
     @Override public Holder onCreateViewHolder(ViewGroup parent,int type){
-        LinearLayout row=new LinearLayout(screen);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(screen.dp(12),screen.dp(12),screen.dp(12),screen.dp(12));row.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x1831655a),screen.shape(Screen.WHITE,20),null));
+        LinearLayout row=new LinearLayout(screen);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(screen.dp(12),screen.dp(12),screen.dp(12),screen.dp(12));row.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x1831655a),screen.shape(screen.WHITE,20),null));
         RecyclerView.LayoutParams p=new RecyclerView.LayoutParams(-1,-2);p.bottomMargin=screen.dp(10);row.setLayoutParams(p);
-        ImageView cover=new ImageView(screen);cover.setBackground(screen.shape(0xffe3ebe3,8));cover.setScaleType(ImageView.ScaleType.FIT_CENTER);row.addView(cover,new LinearLayout.LayoutParams(screen.dp(82),screen.dp(116)));
+        ImageView cover=new ImageView(screen);cover.setBackground(screen.shape(screen.SOFT,8));cover.setScaleType(ImageView.ScaleType.FIT_CENTER);row.addView(cover,new LinearLayout.LayoutParams(screen.dp(82),screen.dp(116)));
         LinearLayout words=screen.column();LinearLayout.LayoutParams w=new LinearLayout.LayoutParams(0,-2,1);w.leftMargin=screen.dp(14);row.addView(words,w);
-        TextView title=screen.text("",18,Screen.INK,true), author=screen.text("",14,Screen.MUTED,false), year=screen.text("",13,Screen.GREEN,false);
+        TextView title=screen.text("",18,screen.INK,true), author=screen.text("",14,screen.MUTED,false), year=screen.text("",13,screen.GREEN,false);
         title.setMaxLines(3);author.setMaxLines(2);screen.add(words,title,5);screen.add(words,author,8);screen.add(words,year,0);
         return new Holder(row,cover,title,author,year);
     }
