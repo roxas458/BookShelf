@@ -17,6 +17,7 @@ public class SettingsActivity extends Screen {
     private AppSettings settings;
     private Button exportButton,importButton,cacheButton,resetButton;
     private TextView operation;
+    private RadioGroup themes,sizes;
     private boolean busy;
 
     @Override public void onCreate(Bundle state){
@@ -24,21 +25,21 @@ public class SettingsActivity extends Screen {
         LinearLayout body=scrollBody();
         LinearLayout appearance=panel(WHITE);add(appearance,text("Оформление",21,INK,true),12);
         add(appearance,text("Тема приложения",15,INK,true),4);
-        RadioGroup themes=new RadioGroup(this);
+        themes=new RadioGroup(this);themes.setSaveEnabled(false);
         String[] modes={"system","light","dark"},labels={"Как в системе","Светлая","Тёмная"};
         for(int i=0;i<modes.length;i++){
-            RadioButton option=new RadioButton(this);option.setId(3100+i);option.setText(labels[i]);themes.addView(option);
+            RadioButton option=new RadioButton(this);option.setId(3100+i);option.setText(labels[i]);option.setSaveEnabled(false);themes.addView(option);
             if(modes[i].equals(settings.theme()))themes.check(option.getId());
         }
         add(appearance,themes,12);
         themes.setOnCheckedChangeListener((g,id)->{
-            if(busy){g.setOnCheckedChangeListener(null);recreate();return;}
+            if(busy)return;
             if(id>=3100&&id<=3102){settings.theme(modes[id-3100]);recreate();}
         });
         add(appearance,text("Размер текста",15,INK,true),4);
-        RadioGroup sizes=new RadioGroup(this);
+        sizes=new RadioGroup(this);sizes.setSaveEnabled(false);
         String[] sizesLabels={"Компактный","Стандартный","Крупный"};
-        for(int i=0;i<3;i++){RadioButton option=new RadioButton(this);option.setId(3110+i);option.setText(sizesLabels[i]);sizes.addView(option);}
+        for(int i=0;i<3;i++){RadioButton option=new RadioButton(this);option.setId(3110+i);option.setText(sizesLabels[i]);option.setSaveEnabled(false);sizes.addView(option);}
         sizes.check(3110+settings.textSize());add(appearance,sizes,10);
         sizes.setOnCheckedChangeListener((g,id)->{if(!busy&&id>=3110&&id<=3112){settings.textSize(id-3110);recreate();}});
         add(appearance,text("Пример текста: книги, авторы, заметки.",16,MUTED,false),0);
@@ -71,6 +72,8 @@ public class SettingsActivity extends Screen {
     private boolean alive(){return !isFinishing()&&!isDestroyed();}
     private void setBusy(boolean value,String message){
         busy=value;exportButton.setEnabled(!value);importButton.setEnabled(!value);cacheButton.setEnabled(!value);resetButton.setEnabled(!value);
+        for(int i=0;i<themes.getChildCount();i++)themes.getChildAt(i).setEnabled(!value);
+        for(int i=0;i<sizes.getChildCount();i++)sizes.getChildAt(i).setEnabled(!value);
         operation.setText(message);
     }
     private void chooseExport(){
