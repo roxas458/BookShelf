@@ -5,26 +5,71 @@ import android.widget.*;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.*;
+import java.util.concurrent.*;
 import retrofit2.*;
+
 public class ResultsActivity extends Screen {
-    private final java.util.concurrent.ExecutorService worker=java.util.concurrent.Executors.newSingleThreadExecutor(); private Call<LibraryApi.SearchResponse> request; private BookAdapter adapter;private TextView status;private ProgressBar progress;private Button retry;
-    @Override public void onCreate(Bundle state){super.onCreate(state);header("Результаты поиска",true);LinearLayout info=panel(WHITE);add(info,text(getIntent().getStringExtra("q"),22,INK,true),6);add(info,text(getIntent().getBooleanExtra("offline",false)?"Офлайн • Project Gutenberg":"Онлайн • Open Library",13,GREEN,false),0);add(root,info,12);
-        status=text("",15,MUTED,false);add(root,status,10);progress=new ProgressBar(this);add(root,progress,10);retry=button("Повторить",false,this::load);add(root,retry,10);
-        RecyclerView list=new RecyclerView(this);list.setLayoutManager(new LinearLayoutManager(this));adapter=new BookAdapter(this);list.setAdapter(adapter);root.addView(list,new LinearLayout.LayoutParams(-1,0,1));nav(false);load();}
-    private void load(){if(request!=null)request.cancel();retry.setVisibility(View.GONE);progress.setVisibility(View.VISIBLE);status.setText("Ищем книги…");adapter.setBooks(null);
-        if(getIntent().getBooleanExtra("offline",false)){loadOffline();return;}
-        Map<String,String> query=new HashMap<>();query.put(getIntent().getBooleanExtra("author",false)?"author":"title",getIntent().getStringExtra("q"));query.put("limit","30");query.put("fields","key,title,author_name,cover_i,first_publish_year,number_of_pages_median,language");
-        request=LibraryApi.create().search(query);request.enqueue(new Callback<LibraryApi.SearchResponse>(){
-            public void onResponse(Call<LibraryApi.SearchResponse> call,Response<LibraryApi.SearchResponse> r){if(call.isCanceled()||isFinishing()||isDestroyed())return;progress.setVisibility(View.GONE);if(!r.isSuccessful()||r.body()==null){error("Ошибка сервиса ("+r.code()+"). Попробуйте позже.");return;}List<Book> docs=r.body().docs;if(docs!=null)docs.removeIf(b->b==null||b.key==null);adapter.setBooks(docs);status.setText(docs==null||docs.isEmpty()?"Ничего не найдено. Измените запрос.":"Найдено книг: "+docs.size()+" (до 30)");}
-            public void onFailure(Call<LibraryApi.SearchResponse> call,Throwable t){if(!call.isCanceled()&&!isFinishing()&&!isDestroyed())error("Не удалось загрузить книги. Проверьте интернет и повторите попытку.");}
-        });}
+    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final List<Book> books=new ArrayList<>();
+    private final Set<String> keys=new HashSet<>();
+    private Call<LibraryApi.SearchResponse> request;
+    private SearchSpec spec;private BookAdapter adapter;private TextView status;private ProgressBar progress;private Button retry,more;
+    private int nextPage=1;private boolean busy,hasMore=true;private long total=-1;
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);spec=SearchSpec.parse(getIntent().getStringExtra("spec"));
+        if(spec.query.isEmpty()){String q=getIntent().getStringExtra("q");spec.query=q==null?"":q;spec.author=getIntent().getBooleanExtra("author",false);spec.offline=getIntent().getBooleanExtra("offline",false);}
+        if(spec.validate()!=null){finish();return;}
+        header("Результаты поиска",true);LinearLayout info=panel(WHITE);
+        add(info,text(spec.query,22,INK,true),6);
+        add(info,text(spec.offline?"Офлайн • Project Gutenberg":"Онлайн • Open Library",13,GREEN,false),5);
+        add(info,text(spec.summary(),13,MUTED,false),0);add(root,info,12);
+        status=text("",15,MUTED,false);add(root,status,10);
+        progress=new ProgressBar(this);add(root,progress,8);
+        retry=button("Повторить запрос",false,this::loadNext);add(root,retry,8);retry.setVisibility(View.GONE);
+        RecyclerView list=new RecyclerView(this);list.setLayoutManager(new LinearLayoutManager(this));adapter=new BookAdapter(this);list.setAdapter(adapter);
+        root.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+        more=button("Загрузить ещё 30",false,this::loadNext);add(root,more,6);more.setVisibility(View.GONE);nav(false);
+        loadNext();
+    }
+    private boolean alive(){return !isFinishing()&&!isDestroyed();}
+    private void loadNext(){
+        if(busy||!hasMore)return;busy=true;retry.setVisibility(View.GONE);more.setVisibility(View.GONE);progress.setVisibility(View.VISIBLE);
+        status.setText(books.isEmpty()?"Ищем книги…":"Загружаем следующую страницу…");
+        if(spec.offline){loadOffline();return;}
+        final int page=nextPage;
+        request=LibraryApi.create().search(spec.parameters(page));
+        request.enqueue(new Callback<LibraryApi.SearchResponse>(){
+            public void onResponse(Call<LibraryApi.SearchResponse> call,Response<LibraryApi.SearchResponse> response){
+                if(call.isCanceled()||!alive())return;
+                if(!response.isSuccessful()||response.body()==null){error("Ошибка сервиса ("+response.code()+"). Повторите попытку.");return;}
+                LibraryApi.SearchResponse data=response.body();List<Book> docs=data.docs==null?Collections.emptyList():data.docs;
+                total=data.total;
+                for(Book book:docs)if(book!=null&&book.key!=null&&keys.add(book.key))books.add(book);
+                nextPage=page+1;
+                hasMore=docs.size()==SearchSpec.PAGE_SIZE&&(total<0||(long)page*SearchSpec.PAGE_SIZE<total);
+                complete();
+            }
+            public void onFailure(Call<LibraryApi.SearchResponse> call,Throwable t){if(!call.isCanceled()&&alive())error("Не удалось загрузить книги. Проверьте интернет.");}
+        });
+    }
     private void loadOffline(){
         status.setText("Подготавливаем офлайн-каталог…");
-        worker.submit(()->{try{
-            List<Book> books=OfflineCatalog.search(getApplicationContext(),getIntent().getStringExtra("q"),getIntent().getBooleanExtra("author",false));
-            runOnUiThread(()->{if(isFinishing()||isDestroyed())return;progress.setVisibility(View.GONE);adapter.setBooks(books);status.setText(books.isEmpty()?"Ничего не найдено в офлайн-каталоге.":"Найдено записей: "+books.size()+" (до 60)");});
-        }catch(Exception e){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())error("Не удалось открыть офлайн-каталог. Проверьте свободное место.");});}});
+        worker.submit(()->{
+            try{
+                List<Book> found=OfflineCatalog.search(getApplicationContext(),spec.query,spec.author);
+                runOnUiThread(()->{if(!alive())return;books.clear();books.addAll(found);hasMore=false;complete();});
+            }catch(Exception e){runOnUiThread(()->{if(alive())error("Не удалось открыть офлайн-каталог. Проверьте свободное место.");});}
+        });
     }
-    private void error(String message){progress.setVisibility(View.GONE);status.setText(message);retry.setVisibility(View.VISIBLE);}
+    private void complete(){
+        busy=false;progress.setVisibility(View.GONE);adapter.setBooks(books);
+        if(books.isEmpty()&&!hasMore)status.setText("Ничего не найдено. Измените запрос или фильтры.");
+        else if(spec.offline)status.setText("Офлайн: показано "+books.size()+" записей (до 60)");
+        else status.setText(total>=0?"Показано "+books.size()+" из "+total:"Показано книг: "+books.size());
+        more.setVisibility(hasMore?View.VISIBLE:View.GONE);
+    }
+    private void error(String message){
+        busy=false;progress.setVisibility(View.GONE);status.setText(message+(books.isEmpty()?"":" Уже загруженные книги сохранены."));retry.setVisibility(View.VISIBLE);
+    }
     @Override protected void onDestroy(){if(request!=null)request.cancel();worker.shutdownNow();super.onDestroy();}
 }
