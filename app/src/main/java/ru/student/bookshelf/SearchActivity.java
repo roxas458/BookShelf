@@ -16,10 +16,10 @@ public class SearchActivity extends Screen {
     private static final String[] SORT_CODES={"","new","old","editions"};
     @Override public void onCreate(Bundle state){
         super.onCreate(state);if(state!=null)settings=SearchSpec.parse(state.getString("settings"));
-        header("BookShelf",false);LinearLayout body=scrollBody(),hero=panel(GREEN);
-        add(hero,text("BOOKSHELF   /   КНИЖНЫЙ КАТАЛОГ",12,0xffc9e3d7,true),14);
-        TextView title=text("Мир книг\nв ваших руках",32,WHITE,true);title.setTypeface(android.graphics.Typeface.SERIF,android.graphics.Typeface.BOLD);add(hero,title,10);
-        add(hero,text("Открывайте истории и собирайте личную библиотеку.",16,0xffe2eee6,false),0);add(body,hero,20);
+        header("BookShelf",false);LinearLayout body=scrollBody(),hero=panel(HERO);
+        add(hero,text("BOOKSHELF   /   КНИЖНЫЙ КАТАЛОГ",12,HERO_MUTED,true),14);
+        TextView title=text("Мир книг\nв ваших руках",32,ON_HERO,true);title.setTypeface(android.graphics.Typeface.SERIF,android.graphics.Typeface.BOLD);add(hero,title,10);
+        add(hero,text("Открывайте истории и собирайте личную библиотеку.",16,HERO_MUTED,false),0);add(body,hero,20);
         add(body,text("Найти книгу",22,INK,true),12);LinearLayout form=panel(WHITE);
         mode=new RadioGroup(this);mode.setId(1002);mode.setOrientation(RadioGroup.HORIZONTAL);
         RadioButton t=new RadioButton(this);t.setId(1003);t.setText("Название");mode.addView(t);
@@ -36,7 +36,7 @@ public class SearchActivity extends Screen {
         add(body,text("Попробуйте найти",18,INK,true),10);
         for(String name:new String[]{"Война и мир","Pride and Prejudice","The Adventures of Sherlock Holmes"})
             add(body,button(name,false,()->{mode.check(1003);query.setText(name);search(false);}),8);
-        LinearLayout library=panel(0xffe6ede3);add(library,text("Ваша коллекция",20,INK,true),6);count=text("",15,MUTED,false);add(library,count,10);add(library,button("Открыть избранное",true,this::favorites),0);add(body,library,12);nav(false);
+        LinearLayout library=panel(SOFT);add(library,text("Ваша коллекция",20,INK,true),6);count=text("",15,MUTED,false);add(library,count,10);add(library,button("Открыть избранное",true,this::favorites),0);add(body,library,12);nav(false);
     }
     private void refreshSummary(){if(filterSummary!=null){settings.offline=false;filterSummary.setText(settings.summary());}}
     private int index(String[] values,String value){for(int i=0;i<values.length;i++)if(values[i].equals(value))return i;return 0;}
